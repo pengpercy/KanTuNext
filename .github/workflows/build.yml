@@ -76,10 +76,12 @@ jobs:
           RUNTIME: ${{ matrix.runtime }}
         run: |
           $runtime = $env:RUNTIME
+          $repoRoot = (Get-Location).Path
           $packages = @($runtime)
           if ($runtime -eq 'win-x64') { $packages += 'win7-x64' }
 
           foreach ($package in $packages) {
+            Set-Location $repoRoot
             $output = Join-Path $env:RUNNER_TEMP "kantunext/$package"
             $publishOptions = @(
               '-c', 'Release', '-r', $runtime, '-o', 'build/KanTuNext',
@@ -97,7 +99,8 @@ jobs:
 
             $env:RUNTIME = $package
             ./build/scripts/package.win.ps1
-            Move-Item build/KanTuNext "$output/publish"
+            Set-Location $repoRoot
+            Remove-Item -Recurse -Force build/KanTuNext -ErrorAction SilentlyContinue
           }
       - name: Upload symbols
         uses: actions/upload-artifact@v7
