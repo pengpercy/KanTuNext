@@ -43,6 +43,12 @@
       <SolidColorBrush x:Key="SettingsCardBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#12000000" />
       <SolidColorBrush x:Key="SettingsDividerBrush" Color="#14000000" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonBackgroundBrush" Color="#0D000000" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonHoverBackgroundBrush" Color="#1A000000" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonPressedBackgroundBrush" Color="#26000000" />
+      <SolidColorBrush x:Key="LinuxCaptionCloseHoverBackgroundBrush" Color="#D93829" />
+      <SolidColorBrush x:Key="LinuxCaptionClosePressedBackgroundBrush" Color="#B8281B" />
+      <SolidColorBrush x:Key="LinuxCaptionGlyphBrush" Color="#2E2E2E" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="SidebarBrush" Color="#2C2C2E" />
@@ -79,6 +85,12 @@
       <SolidColorBrush x:Key="SettingsCardBrush" Color="#262628" />
       <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#14FFFFFF" />
       <SolidColorBrush x:Key="SettingsDividerBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonHoverBackgroundBrush" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="LinuxCaptionButtonPressedBackgroundBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="LinuxCaptionCloseHoverBackgroundBrush" Color="#D93829" />
+      <SolidColorBrush x:Key="LinuxCaptionClosePressedBackgroundBrush" Color="#B8281B" />
+      <SolidColorBrush x:Key="LinuxCaptionGlyphBrush" Color="#E6E6E6" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
   <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>

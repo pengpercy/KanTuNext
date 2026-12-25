@@ -38,7 +38,7 @@ public partial class MainWindow : Window
                 PlaceSidebarChrome(e.NewSize.Width);
         };
         // Keep the toolbar's right-hand icons clear of the drawn min/max/close buttons
-        if (WindowChrome.HasClientCaptionButtons)
+        if (WindowChrome.HasClientCaptionButtons && !WindowChrome.CaptionButtonsOnLeft)
             Toolbar.Margin = new Thickness(Toolbar.Margin.Left, 0, WindowChrome.CaptionButtonsWidth + 12, 0);
 
         // Frosted glass behind the sidebar where the platform has it (macOS vibrancy, Windows acrylic; Mica only
@@ -262,7 +262,9 @@ public partial class MainWindow : Window
         double rest = 48; // after the hamburger
         if (WindowChrome.CaptionButtonsOnLeft)
         {
-            var toggleRest = OperatingSystem.IsMacOS() ? 84 : 24;
+            var toggleRest = OperatingSystem.IsMacOS() ? 84
+                : WindowChrome.UsesLinuxDrawnDecorations ? 104
+                : 24;
             SidebarToggle.Margin = new Thickness(Math.Max(column - ToggleGap - ToggleSize, toggleRest), 13, 0, 0);
             rest = toggleRest + ToggleSize + ToggleGap;
         }

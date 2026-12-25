@@ -35,7 +35,7 @@ public partial class ViewerWindow : Window
             UpdateFullScreen();
         };
         // Windows and Linux draw min/max/close in that corner: level with the panel's header instead
-        if (WindowChrome.HasClientCaptionButtons)
+        if (WindowChrome.HasClientCaptionButtons && !WindowChrome.CaptionButtonsOnLeft)
         {
             OcrClose.Margin = new Thickness(0, 42, 6, 0);
             OcrHeader.Margin = new Thickness(0, 0, 22, 12);

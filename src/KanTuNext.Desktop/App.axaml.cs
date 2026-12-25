@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using KanTuNext.Desktop.Services;
 using KanTuNext.Desktop.ViewModels;
 using KanTuNext.Desktop.Views;
@@ -13,6 +15,17 @@ public class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         WindowChrome.Install();
+
+        if (WindowChrome.UsesLinuxDrawnDecorations && WindowChrome.LinuxButtonSide is { } side)
+        {
+            WindowChrome.AttachLinuxWindowChrome();
+            Styles.Add((Styles)this.FindResource("LinuxWindowChromeStyles")!);
+            var key = side == CaptionButtonSide.Left ? "LinuxCaptionOnLeft" : "LinuxCaptionOnRight";
+            Styles.Add(new Style(selector => selector.Is<Window>())
+            {
+                Setters = { new Setter(Window.WindowDecorationsThemeProperty, this.FindResource(key)) }
+            });
+        }
     }
 
     /// <summary>The single-instance guard taken in Program.Main (null if another copy didn't answer).</summary>
