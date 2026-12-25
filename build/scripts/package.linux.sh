@@ -50,6 +50,8 @@ cp $APPDIR/usr/share/applications/com.kantunext.app.desktop $APPDIR/
 cp icons/kantunext.png $APPDIR/kantunext.png
 cp resources/linux/kantunext.appdata.xml $APPDIR/usr/share/metainfo/com.kantunext.app.appdata.xml
 ln -sf opt/KanTuNext/KanTuNext $APPDIR/AppRun
+# AppImage users need read access and the same execute access as the packaging user.
+chmod -R a+rX $APPDIR
 ARCH=$appimage_arch ./$APPIMAGETOOL --no-appstream $APPDIR "KanTuNext-$VERSION.linux.$appimage_arch.AppImage"
 
 # deb (xz: about 30% smaller than gzip)
