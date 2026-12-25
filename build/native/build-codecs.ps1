@@ -22,6 +22,14 @@ Fetch "https://github.com/strukturag/libheif/archive/refs/tags/v$LIBHEIF_VERSION
 Fetch "https://github.com/strukturag/libde265/archive/refs/tags/v$LIBDE265_VERSION.tar.gz" "libde265-$LIBDE265_VERSION"
 Fetch "https://code.videolan.org/videolan/dav1d/-/archive/$DAV1D_VERSION/dav1d-$DAV1D_VERSION.tar.gz" "dav1d-$DAV1D_VERSION"
 
+# Newer MSVC (windows-11-arm) rejects __has_include_next(<stdatomic.h>) inside a compound #if with C7780.
+$msvcStdAtomic = "$work\dav1d-$DAV1D_VERSION\include\compat\msvc\stdatomic.h"
+if (Test-Path $msvcStdAtomic) {
+    $content = Get-Content $msvcStdAtomic -Raw
+    $patched = $content -replace '(?m)^#if\s+.*__has_include_next\s*\(\s*<stdatomic\.h>\s*\).*$', '#if 0'
+    if ($patched -ne $content) { Set-Content $msvcStdAtomic $patched -NoNewline }
+}
+
 # arm64 assembly needs gas-preprocessor under MSVC; the C paths are fast enough for still images
 $asm = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "false" } else { "true" }
 meson setup "$work\dav1d-build" "$work\dav1d-$DAV1D_VERSION" --wipe --buildtype=release --default-library=static `
