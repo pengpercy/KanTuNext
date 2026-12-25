@@ -1,65 +1,48 @@
-name: Build
+name: Build and package
 
 on:
   workflow_call:
     inputs:
       version:
-        description: Version to stamp; empty uses the VERSION file
+        description: KanTuNext package version
+        required: true
         type: string
-        default: ''
 
+env:
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  VERSION: ${{ inputs.version }}
 
 jobs:
-  build:
+  windows:
+    name: Windows (${{ matrix.runtime }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows x64, os: windows-2022, runtime: win-x64 }
+          - runtime: win-x64
+            os: windows-2022
           # Native arm64 runner rather than cross-compiling
-          - { name: Windows arm64, os: windows-11-arm, runtime: win-arm64 }
-          # Same RID, built separately so the regular package stays unchanged
-          - { name: Windows 7 x64, os: windows-2022, runtime: win-x64, package: win7-x64, publish-args: '-p:Win7Compat=true' }
-          # NativeAOT cross-compiles osx-x64 on Apple Silicon; the Intel pool is slower and queues longer
-          - { name: macOS Intel, os: macos-latest, runtime: osx-x64 }
-          - { name: macOS Apple Silicon, os: macos-latest, runtime: osx-arm64 }
-          # ubuntu:20.04 containers keep the glibc 2.31 baseline; arm64 builds on a native runner
-          - { name: Linux x64, os: ubuntu-latest, runtime: linux-x64, container: 'ubuntu:20.04' }
-          - { name: Linux arm64, os: ubuntu-24.04-arm, runtime: linux-arm64, container: 'ubuntu:20.04' }
-    name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container || '' }}
-    env:
-      # Inside the workspace so one cache path works on hosts and in containers
-      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-      DOTNET_NOLOGO: '1'
+          - runtime: win-arm64
+            os: windows-11-arm
     steps:
-      - name: Linux toolchain
-        if: startsWith(matrix.runtime, 'linux-')
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl git clang lld zlib1g-dev libicu66
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           # Pinned: rolling forward to the newest feature band has picked versions not yet downloadable
           dotnet-version: '10.0.403'
 
-      # HEIC/AVIF codecs (libheif + libde265 + dav1d), rebuilt only when build/native changes; macOS uses ImageIO
+      # HEIC/AVIF codecs (libheif + libde265 + dav1d), rebuilt only when build/native changes
       - name: Codec cache
         id: codecs
-        if: ${{ !startsWith(matrix.runtime, 'osx-') }}
-        uses: actions/cache@v6
+        uses: actions/cache@v5
         with:
           path: .cache/native/${{ matrix.runtime }}
           key: codecs-${{ matrix.runtime }}-${{ hashFiles('build/native/**') }}
-      - name: Build codecs (Linux)
-        if: startsWith(matrix.runtime, 'linux-') && steps.codecs.outputs.cache-hit != 'true'
-        run: build/native/linux-deps.sh && build/native/build-codecs.sh .cache/native/${{ matrix.runtime }}
       - name: MSVC environment
-        if: startsWith(matrix.runtime, 'win-') && steps.codecs.outputs.cache-hit != 'true'
+        if: steps.codecs.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           # vcvarsall's environment exported to later steps (ilammy/msvc-dev-cmd is unmaintained and still on Node 20)
@@ -69,7 +52,7 @@ jobs:
             if ($_ -match '^([^=]+)=(.*)$') { "$($Matches[1])=$($Matches[2])" >> $env:GITHUB_ENV }
           }
       - name: Build codecs (Windows)
-        if: startsWith(matrix.runtime, 'win-') && steps.codecs.outputs.cache-hit != 'true'
+        if: steps.codecs.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           python -m pip install meson ninja
@@ -79,35 +62,146 @@ jobs:
           }
           build/native/build-codecs.ps1 .cache/native/${{ matrix.runtime }}
 
-      - uses: actions/cache@v6
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
         with:
           path: .nuget/packages
-          key: nuget-${{ matrix.package || matrix.runtime }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: nuget-${{ matrix.package || matrix.runtime }}-
-      # No separate `dotnet build`: publish compiles everything it needs
-      - name: Publish (NativeAOT)
-        shell: bash
+          key: nuget-windows-${{ matrix.runtime }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            nuget-windows-${{ matrix.runtime }}-
+            nuget-${{ matrix.runtime }}-
+      - name: Publish and package
+        shell: pwsh
+        env:
+          RUNTIME: ${{ matrix.runtime }}
         run: |
-          dotnet publish src/KanTuNext.Desktop/KanTuNext.Desktop.csproj -c Release -r ${{ matrix.runtime }} --self-contained \
-            -o publish ${{ inputs.version && format('-p:Version={0}', inputs.version) || '' }} -p:TreatWarningsAsErrors=true ${{ matrix.publish-args }}
-      # .dSYM bundles (directories), .dbg and .pdb are never shipped; keep them out of the build artifact
-      - name: Split off debug symbols
-        shell: bash
-        run: |
-          mkdir -p symbols
-          find publish -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) -exec mv {} symbols/ \;
-          du -sh publish/*
-      - uses: actions/upload-artifact@v7
+          $runtime = $env:RUNTIME
+          $packages = @($runtime)
+          if ($runtime -eq 'win-x64') { $packages += 'win7-x64' }
+
+          foreach ($package in $packages) {
+            $output = Join-Path $env:RUNNER_TEMP "kantunext/$package"
+            $publishOptions = @(
+              '-c', 'Release', '-r', $runtime, '-o', 'build/KanTuNext',
+              '--artifacts-path', "$output/compile", '--self-contained',
+              '-p:Version=' + $env:VERSION, '-p:TreatWarningsAsErrors=true'
+            )
+            if ($package -eq 'win7-x64') { $publishOptions += '-p:Win7Compat=true' }
+
+            dotnet publish src/KanTuNext.Desktop/KanTuNext.Desktop.csproj @publishOptions
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            $symbols = New-Item -ItemType Directory -Path "$output/symbols"
+            Get-ChildItem build/KanTuNext | Where-Object { $_.Extension -in '.pdb', '.dbg', '.dSYM' } |
+              Move-Item -Destination $symbols.FullName
+
+            $env:RUNTIME = $package
+            ./build/scripts/package.win.ps1
+            Move-Item build/KanTuNext "$output/publish"
+          }
+      - name: Upload symbols
+        uses: actions/upload-artifact@v7
         with:
-          name: symbols.${{ matrix.package || matrix.runtime }}
-          path: symbols/
+          name: symbols.${{ matrix.runtime }}
+          path: ${{ runner.temp }}/kantunext/${{ matrix.runtime }}/symbols/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Tar (keeps the executable bit)
-        shell: bash
-        run: tar -cf kantunext.tar -C publish .
-      - uses: actions/upload-artifact@v7
+      - name: Upload package
+        uses: actions/upload-artifact@v7
         with:
-          name: kantunext.${{ matrix.package || matrix.runtime }}
-          path: kantunext.tar
-          retention-days: 3
+          name: package.${{ matrix.runtime }}
+          path: build/KanTuNext_${{ inputs.version }}.${{ matrix.runtime }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Upload Windows 7 symbols
+        if: matrix.runtime == 'win-x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: symbols.win7-x64
+          path: ${{ runner.temp }}/kantunext/win7-x64/symbols/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload Windows 7 package
+        if: matrix.runtime == 'win-x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: package.win7-x64
+          path: build/KanTuNext_${{ inputs.version }}.win7-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  linux:
+    name: Linux (${{ matrix.runtime }})
+    runs-on: ${{ matrix.os }}
+    # Keep the glibc 2.31 build baseline on both native architectures.
+    container: ubuntu:20.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: linux-x64
+            os: ubuntu-latest
+          - runtime: linux-arm64
+            os: ubuntu-24.04-arm
+    steps:
+      - name: Install build and package dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git clang lld zlib1g-dev libicu66 \
+            file dpkg-dev rpm libtesseract4 patchelf
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          # Pinned: rolling forward to the newest feature band has picked versions not yet downloadable
+          dotnet-version: '10.0.403'
+
+      # HEIC/AVIF codecs (libheif + libde265 + dav1d), rebuilt only when build/native changes
+      - name: Codec cache
+        id: codecs
+        uses: actions/cache@v5
+        with:
+          path: .cache/native/${{ matrix.runtime }}
+          key: codecs-${{ matrix.runtime }}-${{ hashFiles('build/native/**') }}
+      - name: Build codecs (Linux)
+        if: steps.codecs.outputs.cache-hit != 'true'
+        run: build/native/linux-deps.sh && build/native/build-codecs.sh .cache/native/${{ matrix.runtime }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: .nuget/packages
+          key: nuget-${{ matrix.runtime }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ matrix.runtime }}-
+      - name: Publish and package
+        shell: bash
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          dotnet publish src/KanTuNext.Desktop/KanTuNext.Desktop.csproj -c Release -o build/KanTuNext -r "$RUNTIME" \
+            --self-contained -p:Version="$VERSION" -p:TreatWarningsAsErrors=true
+          mkdir -p "$RUNNER_TEMP/kantunext/symbols"
+          find build/KanTuNext -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) \
+            -exec mv {} "$RUNNER_TEMP/kantunext/symbols/" \;
+          bash ./build/scripts/package.linux.sh
+      - name: Upload symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: symbols.${{ matrix.runtime }}
+          path: ${{ runner.temp }}/kantunext/symbols/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: package.${{ matrix.runtime }}
+          path: |
+            build/KanTuNext-*.AppImage
+            build/kantunext_*.deb
+            build/kantunext-*.rpm
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

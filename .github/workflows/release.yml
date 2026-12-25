@@ -6,6 +6,7 @@ on:
 
 jobs:
   version:
+    name: Prepare Version
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -19,19 +20,22 @@ jobs:
 
   build:
     needs: version
+    name: Build and package
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
 
-  package:
-    needs: [version, build]
-    uses: ./.github/workflows/package.yml
+  macos:
+    needs: version
+    name: macOS
+    uses: ./.github/workflows/macos.yml
     with:
       version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
   release:
-    needs: [version, package]
+    needs: [build, macos, version]
+    name: Release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,7 +55,14 @@ jobs:
           [ -s notes.md ] || echo "看图 $VERSION" > notes.md
       - name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           ls -la dist
-          gh release create "$GITHUB_REF_NAME" dist/* --title "看图 ${{ needs.version.outputs.version }}" --notes-file notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" -t "看图 $VERSION" -F notes.md --draft=false
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "看图 $VERSION" --notes-file notes.md
+          fi
