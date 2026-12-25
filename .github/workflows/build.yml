@@ -84,7 +84,7 @@ jobs:
             $publishOptions = @(
               '-c', 'Release', '-r', $runtime, '-o', 'build/KanTuNext',
               '--artifacts-path', "$output/compile", '--self-contained',
-              '-p:Version=' + $env:VERSION, '-p:TreatWarningsAsErrors=true'
+              "-p:Version=$($env:VERSION)", '-p:TreatWarningsAsErrors=true'
             )
             if ($package -eq 'win7-x64') { $publishOptions += '-p:Win7Compat=true' }
 
