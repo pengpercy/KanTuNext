@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           # Pinned: rolling forward to the newest feature band has picked versions not yet downloadable
-          dotnet-version: '10.0.403'
+          dotnet-version: 11.0.x
 
       # HEIC/AVIF codecs (libheif + libde265 + dav1d), rebuilt only when build/native changes
       - name: Codec cache
@@ -159,7 +159,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           # Pinned: rolling forward to the newest feature band has picked versions not yet downloadable
-          dotnet-version: '10.0.403'
+          dotnet-version: 11.0.x
 
       # HEIC/AVIF codecs (libheif + libde265 + dav1d), rebuilt only when build/native changes
       - name: Codec cache

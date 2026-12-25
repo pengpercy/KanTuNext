@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Xml;
 using System.Xml.Linq;
 using Avalonia;
@@ -21,6 +22,9 @@ internal static class WindowChrome
 {
     private static readonly Lazy<CaptionButtonSide> LinuxSide = new(() =>
         DetectLinuxButtonSide() ?? CaptionButtonSide.Right);
+    private static readonly Thickness LinuxShadowThickness = new(12, 8, 12, 16);
+    private static readonly CornerRadius LinuxWindowCornerRadius = new(6);
+    private static readonly ConditionalWeakTable<Window, List<Panel>> ChromePanelsByWindow = new();
     private static bool _linuxChromeAttached;
 
     /// <summary>Width reserved for the drawn min/max/close buttons (Windows: 3 × 46; Linux CSD: 3 × 24 + 2 × 7 + 12 + breathing room).</summary>
@@ -58,17 +62,28 @@ internal static class WindowChrome
             return;
 
         _linuxChromeAttached = true;
+        Control.LoadedEvent.AddClassHandler<Panel>((panel, _) =>
+        {
+            if (panel.Name is not ("ChromeUnderlay" or "ChromeOverlay") || panel.TemplatedParent is not WindowDrawnDecorations)
+                return;
+            if (OwnerWindow(panel) is not { } window) return;
+            var panels = ChromePanelsByWindow.GetOrCreateValue(window);
+            if (!panels.Contains(panel)) panels.Add(panel);
+            UpdateLinuxWindowChrome(window);
+        });
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<Window>((window, _) => UpdateLinuxWindowChrome(window));
         Control.LoadedEvent.AddClassHandler<Window>((window, _) => UpdateLinuxWindowChrome(window));
         TopLevel.ActualTransparencyLevelProperty.Changed.AddClassHandler<Window>((window, _) => UpdateLinuxWindowChrome(window));
         Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, _) => UpdateLinuxWindowChrome(window));
         Window.ExtendClientAreaToDecorationsHintProperty.Changed.AddClassHandler<Window>((window, _) => UpdateLinuxWindowChrome(window));
+        Window.IsActiveProperty.Changed.AddClassHandler<Window>((window, _) => window.Classes.Set("linuxInactive", !window.IsActive));
     }
 
     private static void UpdateLinuxWindowChrome(Window window)
     {
         bool csd = window.ExtendClientAreaToDecorationsHint && window.WindowDecorations != WindowDecorations.None;
         window.Classes.Set("linuxCsd", csd);
+        window.Classes.Set("linuxInactive", !window.IsActive);
 
         if (csd && !window.TransparencyLevelHint.Contains(WindowTransparencyLevel.Transparent))
         {
@@ -78,7 +93,14 @@ internal static class WindowChrome
         bool rounded = csd
             && window.ActualTransparencyLevel == WindowTransparencyLevel.Transparent
             && window.WindowState == WindowState.Normal;
-        window.CornerRadius = rounded ? new CornerRadius(10) : default;
+        window.Classes.Set("linuxRounded", rounded);
+        window.CornerRadius = rounded ? LinuxWindowCornerRadius : default;
+
+        if (ChromePanelsByWindow.TryGetValue(window, out var panels))
+        {
+            var margin = rounded ? LinuxShadowThickness : default;
+            foreach (var panel in panels) panel.Margin = margin;
+        }
     }
 
     private static CaptionButtonSide? DetectLinuxButtonSide()

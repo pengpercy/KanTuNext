@@ -5,7 +5,7 @@
     <RootNamespace>KanTuNext.Desktop</RootNamespace>
     <!-- Windows builds target the Windows SDK so the built-in Windows.Media.Ocr is reachable (phase 3) -->
     <IsWindowsTarget Condition="$([MSBuild]::IsOSPlatform('Windows')) or $(RuntimeIdentifier.StartsWith('win'))">true</IsWindowsTarget>
-    <TargetFramework Condition="'$(IsWindowsTarget)' == 'true'">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="'$(IsWindowsTarget)' == 'true'">net11.0-windows10.0.19041.0</TargetFramework>
     <EnableWindowsTargeting Condition="'$(IsWindowsTarget)' == 'true'">true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/kantunext.ico</ApplicationIcon>
