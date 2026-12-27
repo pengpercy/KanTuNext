@@ -12,7 +12,7 @@
         WindowDecorations="Full"
         FontSize="13">
   <Window.Styles>
-    <!-- Opaque unless the platform gives the window a blurred backdrop: then only the sidebar lets it through.
+    <!-- Opaque unless the platform gives the window Mica or macOS vibrancy: then only the sidebar lets it through.
          "Window", not "views|MainWindow": a Window subclass is styled as Window, so the type selector never matches. -->
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource PageBrush}" />
@@ -25,10 +25,7 @@
       <Setter Property="Background" Value="{DynamicResource SidebarBrush}" />
     </Style>
     <Style Selector="Window.translucent Border#Sidebar">
-      <Setter Property="Background" Value="{DynamicResource SidebarTranslucentBrush}" />
-    </Style>
-    <Style Selector="Window.translucent.acrylic Border#Sidebar">
-      <Setter Property="Background" Value="{DynamicResource SidebarAcrylicBrush}" />
+      <Setter Property="Background" Value="Transparent" />
     </Style>
     <!-- Sidebar edge: a hairline with a wider invisible grip -->
     <Style Selector="GridSplitter#SidebarSplitter">

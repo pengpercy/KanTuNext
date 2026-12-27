@@ -30,6 +30,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             _settings.CheckUpdatesAutomatically = value;
             _save();
+            OnPropertyChanged();
         }
     }
 

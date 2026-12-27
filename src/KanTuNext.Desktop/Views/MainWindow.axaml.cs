@@ -41,10 +41,11 @@ public partial class MainWindow : Window
         if (WindowChrome.HasClientCaptionButtons && !WindowChrome.CaptionButtonsOnLeft)
             Toolbar.Margin = new Thickness(Toolbar.Margin.Left, 0, WindowChrome.CaptionButtonsWidth + 12, 0);
 
-        // Frosted glass behind the sidebar where the platform has it (macOS vibrancy, Windows acrylic; Mica only
-        // tints with the wallpaper, so it is the fallback); the window stays opaque, sidebar included, elsewhere
-        if (OperatingSystem.IsMacOS() || OperatingSystem.IsWindows())
-            TransparencyLevelHint = [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Mica, WindowTransparencyLevel.Blur];
+        // Let Windows supply the wallpaper tint. Keep the solid theme brushes when Mica is unavailable.
+        if (OperatingSystem.IsWindows())
+            TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None];
+        else if (OperatingSystem.IsMacOS())
+            TransparencyLevelHint = [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur];
         PropertyChanged += (_, e) =>
         {
             if (e.Property == ActualTransparencyLevelProperty) UpdateTranslucency();
@@ -180,11 +181,11 @@ public partial class MainWindow : Window
 
     private void UpdateTranslucency()
     {
-        var translucent = ActualTransparencyLevel != WindowTransparencyLevel.None
-                          && ActualTransparencyLevel != WindowTransparencyLevel.Transparent;
-        Classes.Set("translucent", translucent);
-        Classes.Set("acrylic", translucent && OperatingSystem.IsWindows());
-        if (translucent) Glass.UseSidebarMaterial(this);
+        var macBlur = OperatingSystem.IsMacOS() &&
+                      (ActualTransparencyLevel == WindowTransparencyLevel.AcrylicBlur ||
+                       ActualTransparencyLevel == WindowTransparencyLevel.Blur);
+        Classes.Set("translucent", macBlur || ActualTransparencyLevel == WindowTransparencyLevel.Mica);
+        if (macBlur) Glass.UseSidebarMaterial(this);
     }
 
     /// <summary>

@@ -4,7 +4,7 @@
         xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
         x:Class="KanTuNext.Desktop.Views.SettingsWindow" x:DataType="vm:SettingsViewModel"
         Title="设置" Icon="/Assets/kantunext.png"
-        Width="500" SizeToContent="Height" CanResize="False"
+        Width="500" MaxHeight="520" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource SettingsPageBrush}" FontSize="13">
   <!-- Grouped cards (row styles in Resources/Styles.axaml): icon tile, title and hint, control on the right -->
   <DockPanel>
@@ -14,129 +14,113 @@
                  HorizontalAlignment="Center" VerticalAlignment="Center"
                  Foreground="{DynamicResource TextBrush}" IsHitTestVisible="False" />
     </Border>
-    <StackPanel Margin="20,18,20,20">
-    <TextBlock Classes="settingsHeader" Text="外观" />
-    <Border Classes="settingsCard">
-      <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-        <Border Classes="settingsIcon" Background="#5E5CE6">
-          <PathIcon Data="{StaticResource Icon.palette-outline}" />
-        </Border>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Classes="settingsTitle" Text="主题" />
-          <TextBlock Classes="settingsHint" Text="跟随系统，或固定使用浅色、深色" />
-        </StackPanel>
-        <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="6" ClipToBounds="True"
-                Background="{DynamicResource SegmentBrush}" BorderBrush="{DynamicResource SegmentBorderBrush}" BorderThickness="1">
-          <StackPanel Orientation="Horizontal">
-            <RadioButton Classes="segment" GroupName="theme" Content="跟随系统" IsChecked="{Binding IsSystemTheme}" />
-            <RadioButton Classes="segment" GroupName="theme" Content="浅色" IsChecked="{Binding IsLightTheme}" />
-            <RadioButton Classes="segment" GroupName="theme" Content="深色" IsChecked="{Binding IsDarkTheme}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="18,12,18,14">
+        <TextBlock Classes="settingsHeader" Text="通用" />
+        <Border Classes="settingsCard">
+          <StackPanel>
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#5E5CE6">
+                <PathIcon Data="{StaticResource Icon.palette-outline}" />
+              </Border>
+              <TextBlock Grid.Column="1" Classes="settingsTitle" Text="主题" VerticalAlignment="Center" />
+              <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="6" ClipToBounds="True"
+                      Background="{DynamicResource SegmentBrush}" BorderBrush="{DynamicResource SegmentBorderBrush}" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton Classes="segment" GroupName="theme" Content="跟随系统" IsChecked="{Binding IsSystemTheme}" />
+                  <RadioButton Classes="segment" GroupName="theme" Content="浅色" IsChecked="{Binding IsLightTheme}" />
+                  <RadioButton Classes="segment" GroupName="theme" Content="深色" IsChecked="{Binding IsDarkTheme}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border Classes="settingsDivider" IsVisible="{Binding IsLinux}" />
+            <Grid Classes="settingsRow" IsVisible="{Binding IsLinux}" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#8E8E93">
+                <PathIcon Data="{StaticResource Icon.dock-window}" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="使用自绘标题栏" />
+                <TextBlock Classes="settingsHint" Text="关闭后由窗口管理器绘制标题栏" IsVisible="{Binding !RestartNeeded}" />
+                <TextBlock Classes="settingsHint" Text="重启看图后生效" Foreground="#FF9F0A" IsVisible="{Binding RestartNeeded}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding LinuxDrawnTitleBar}" />
+            </Grid>
+            <Border Classes="settingsDivider" />
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#FF375F">
+                <PathIcon Data="{StaticResource Icon.image-size-select-large}" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="隐藏小图片" />
+                <TextBlock Classes="settingsHint" Text="不显示长和宽都小于 128 像素的图标、素材" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding HideSmallImages}" />
+            </Grid>
+            <Border Classes="settingsDivider" IsVisible="{Binding OcrAvailable}" />
+            <Grid Classes="settingsRow" IsVisible="{Binding OcrAvailable}" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#0A84FF">
+                <PathIcon Data="{StaticResource Icon.text-recognition}" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="直接选中图中文字" />
+                <TextBlock Classes="settingsHint" Text="自动识别图片中的文字，可在图片上选中复制" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding LiveText}" />
+            </Grid>
+            <Border Classes="settingsDivider" />
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#FF9F0A">
+                <PathIcon Data="{StaticResource Icon.database-outline}" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="缩略图缓存" />
+                <TextBlock Classes="settingsHint" Text="{Binding CacheText}" />
+              </StackPanel>
+              <Button Grid.Column="2" Content="清除" Click="OnClearCache" VerticalAlignment="Center" Padding="14,4" />
+            </Grid>
           </StackPanel>
         </Border>
-      </Grid>
-    </Border>
 
-    <TextBlock Classes="settingsHeader" Text="图库" />
-    <Border Classes="settingsCard">
-      <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-        <Border Classes="settingsIcon" Background="#FF375F">
-          <PathIcon Data="{StaticResource Icon.image-size-select-large}" />
+        <TextBlock Classes="settingsHeader" Text="更新" />
+        <Border Classes="settingsCard">
+          <StackPanel>
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="settingsIcon" Background="#30D158">
+                <PathIcon Data="{StaticResource Icon.update}" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="{Binding VersionText}" />
+                <TextBlock Classes="settingsHint" Text="新版本从 GitHub 获取" />
+              </StackPanel>
+              <Button Grid.Column="2" Content="检查更新" Click="OnCheckUpdates" VerticalAlignment="Center" Padding="14,4" />
+            </Grid>
+            <Border Classes="settingsDivider" />
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Panel Width="26" />
+              <TextBlock Grid.Column="1" Classes="settingsTitle" Text="启动后自动检查更新" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding CheckUpdatesAutomatically}" />
+            </Grid>
+            <Border Classes="settingsDivider" />
+            <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
+              <Panel Width="26" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="settingsTitle" Text="自动下载更新" />
+                <TextBlock Classes="settingsHint" Text="下载完成后，只需重新启动" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding InstallUpdatesAutomatically}"
+                            IsEnabled="{Binding CheckUpdatesAutomatically}" />
+            </Grid>
+          </StackPanel>
         </Border>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Classes="settingsTitle" Text="隐藏小图片" />
-          <TextBlock Classes="settingsHint" Text="不显示长和宽都小于 128 像素的图标、素材" />
-        </StackPanel>
-        <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding HideSmallImages}" />
-      </Grid>
-    </Border>
 
-    <StackPanel IsVisible="{Binding OcrAvailable}">
-      <TextBlock Classes="settingsHeader" Text="看图" />
-      <Border Classes="settingsCard">
-        <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-          <Border Classes="settingsIcon" Background="#0A84FF">
-            <PathIcon Data="{StaticResource Icon.text-recognition}" />
-          </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="12,0">
+          <Image Source="/Assets/kantunext.png" Width="30" Height="30" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="settingsTitle" Text="直接选中图中文字" />
-            <TextBlock Classes="settingsHint" Text="自动识别图片中的文字，可在图片上选中复制" />
+            <TextBlock Classes="settingsHint" Text="照片仅在本机处理，不收集、不上传任何数据。" />
+            <TextBlock Classes="settingsHint" Text="仅在检查和下载更新时访问 GitHub。" />
           </StackPanel>
-          <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding LiveText}" />
-        </Grid>
-      </Border>
-    </StackPanel>
-
-    <StackPanel IsVisible="{Binding IsLinux}">
-      <TextBlock Classes="settingsHeader" Text="窗口" />
-      <Border Classes="settingsCard">
-        <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-          <Border Classes="settingsIcon" Background="#8E8E93">
-            <PathIcon Data="{StaticResource Icon.dock-window}" />
-          </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="settingsTitle" Text="使用自绘标题栏" />
-            <TextBlock Classes="settingsHint" Text="关闭后由窗口管理器绘制标题栏" IsVisible="{Binding !RestartNeeded}" />
-            <TextBlock Classes="settingsHint" Text="重启看图后生效" Foreground="#FF9F0A" IsVisible="{Binding RestartNeeded}" />
-          </StackPanel>
-          <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding LinuxDrawnTitleBar}" />
-        </Grid>
-      </Border>
-    </StackPanel>
-
-    <TextBlock Classes="settingsHeader" Text="存储" />
-    <Border Classes="settingsCard">
-      <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-        <Border Classes="settingsIcon" Background="#FF9F0A">
-          <PathIcon Data="{StaticResource Icon.database-outline}" />
-        </Border>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Classes="settingsTitle" Text="缩略图缓存" />
-          <TextBlock Classes="settingsHint" Text="{Binding CacheText}" />
-        </StackPanel>
-        <Button Grid.Column="2" Content="清除" Click="OnClearCache" VerticalAlignment="Center" Padding="14,4" />
-      </Grid>
-    </Border>
-
-    <TextBlock Classes="settingsHeader" Text="更新" />
-    <Border Classes="settingsCard">
-      <StackPanel>
-        <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-          <Border Classes="settingsIcon" Background="#30D158">
-            <PathIcon Data="{StaticResource Icon.update}" />
-          </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="settingsTitle" Text="{Binding VersionText}" />
-            <TextBlock Classes="settingsHint" Text="新版本从 GitHub 获取" />
-          </StackPanel>
-          <Button Grid.Column="2" Content="检查更新" Click="OnCheckUpdates" VerticalAlignment="Center" Padding="14,4" />
-        </Grid>
-        <Border Classes="settingsDivider" />
-        <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-          <Panel Width="26" />
-          <TextBlock Grid.Column="1" Classes="settingsTitle" Text="启动后自动检查更新" VerticalAlignment="Center" />
-          <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding CheckUpdatesAutomatically}" />
-        </Grid>
-        <Border Classes="settingsDivider" />
-        <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
-          <Panel Width="26" />
-          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="settingsTitle" Text="自动下载更新" />
-            <TextBlock Classes="settingsHint" Text="下载完成后，只需重新启动" />
-          </StackPanel>
-          <ToggleSwitch Grid.Column="2" Classes="settingsSwitch" IsChecked="{Binding InstallUpdatesAutomatically}"
-                        IsEnabled="{Binding CheckUpdatesAutomatically}" />
         </Grid>
       </StackPanel>
-    </Border>
-
-    <!-- About: the app, quietly, under the cards -->
-    <StackPanel Spacing="6" Margin="0,4,0,0" HorizontalAlignment="Center">
-      <Image Source="/Assets/kantunext.png" Width="40" Height="40" HorizontalAlignment="Center" />
-      <TextBlock Text="照片只在本机处理，不收集、不上传任何数据" FontSize="11.5" HorizontalAlignment="Center"
-                 Foreground="{DynamicResource SubTextBrush}" />
-      <TextBlock Text="只有检查更新时会访问 GitHub" FontSize="11.5" HorizontalAlignment="Center" Margin="0,-4,0,0"
-                 Foreground="{DynamicResource SubTextBrush}" />
-    </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
   </DockPanel>
 </Window>

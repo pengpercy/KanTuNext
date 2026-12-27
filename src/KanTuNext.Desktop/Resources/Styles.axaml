@@ -127,17 +127,17 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
-    <Setter Property="Margin" Value="4,0,0,8" />
+    <Setter Property="Margin" Value="4,0,0,6" />
   </Style>
   <Style Selector="Border.settingsCard">
     <Setter Property="Background" Value="{DynamicResource SettingsCardBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource PanelCornerRadius}" />
-    <Setter Property="Margin" Value="0,0,0,20" />
+    <Setter Property="Margin" Value="0,0,0,12" />
   </Style>
   <Style Selector="Grid.settingsRow">
-    <Setter Property="Margin" Value="14,9" />
+    <Setter Property="Margin" Value="14,6" />
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="ColumnSpacing" Value="12" />
   </Style>
@@ -206,11 +206,10 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
-  <!-- Drawn caption buttons (Windows, Linux CSD): three 46px buttons flush with the corner, as tall as the
-       window's title bar (Fluent fixes them at 30 and centres them in taller bars);
-       WindowChrome clears the template's spacing and insets. Keep in sync with CaptionButtonsWidth (138). -->
+  <!-- Keep Fluent's native button height at the top edge, independent of the toolbar height.
+       Three 46 DIP buttons match WindowChrome.CaptionButtonsWidth (138). -->
   <Style Selector="Button#PART_MinimizeButton:not(.linuxCaption), Button#PART_MaximizeButton:not(.linuxCaption), Button#PART_CloseButton:not(.linuxCaption)">
-    <Setter Property="Height" Value="NaN" />
+    <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Width" Value="46" />
     <Setter Property="MinWidth" Value="46" />
     <Setter Property="Padding" Value="0" />

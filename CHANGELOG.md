@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.16
+
+### 中文
+- Windows 主窗口侧边栏使用 Mica 云母材质，不支持时自动使用主题实色背景。
+- Windows 右上角的窗口按钮恢复为 46 × 30，贴齐窗口上边缘。
+- 设置窗口改为「通用」和「更新」两组，缩短窗口高度，内容超出时可滚动查看。
+- 切换自动检查更新后，自动下载选项的可用状态立即同步。
+
+### English
+- The Windows sidebar now uses Mica, with a solid theme background when Mica is unavailable.
+- Windows caption buttons return to 46 × 30 and align with the top edge.
+- Settings now groups options under General and Updates in a shorter window that scrolls when needed.
+- The automatic download switch now responds immediately to changes in automatic update checks.
+
 ## 0.1.15
 
 **界面**
