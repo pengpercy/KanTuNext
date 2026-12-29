@@ -12,6 +12,9 @@ internal sealed class UpdateService : IDisposable
 {
     public const string ReleasesPage = "https://github.com/pengpercy/KanTuNext/releases";
     private const string ReleasesApi = "https://api.github.com/repos/pengpercy/KanTuNext/releases";
+    private const string ReleaseDownloadPrefix = "https://github.com/pengpercy/KanTuNext/releases/download/";
+    private const string CountryLookupUrl = "https://ipinfo.io/country";
+    private static readonly string[] ChinaMirrorPrefixes = ["https://githubproxy.cc/", "https://ghfast.top/"];
 
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
@@ -42,32 +45,122 @@ internal sealed class UpdateService : IDisposable
     public async Task DownloadAsync(ReleaseAsset asset, string destination, IProgress<(long Received, long Total)> progress,
         CancellationToken cancel)
     {
-        using var response = await _http.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel);
-        response.EnsureSuccessStatusCode();
-        var total = response.Content.Headers.ContentLength ?? (asset.Size > 0 ? asset.Size : -1);
+        using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        client.DefaultRequestHeaders.Add("User-Agent", "KanTuNext");
+        await DownloadAsync(client, asset, destination, progress, cancel);
+    }
 
-        using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        await using (var source = await response.Content.ReadAsStreamAsync(cancel))
-        await using (var file = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+    private static bool HasValidSha256Digest(string? digest)
+    {
+        if (digest is not { Length: 71 } || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            return false;
+        foreach (var ch in digest.AsSpan(7))
         {
-            var buffer = new byte[81920];
-            long received = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancel)) > 0)
+            if (!Uri.IsHexDigit(ch))
+                return false;
+        }
+        return true;
+    }
+
+    private static async Task<bool> IsMainlandChinaAsync(HttpClient client, CancellationToken token)
+    {
+        using var probe = CancellationTokenSource.CreateLinkedTokenSource(token);
+        probe.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            var country = await client.GetStringAsync(CountryLookupUrl, probe.Token);
+            return country.Trim().Equals("CN", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        {
+            token.ThrowIfCancellationRequested();
+            return false;
+        }
+    }
+
+    internal static async Task DownloadAsync(HttpClient client, ReleaseAsset asset, string destination,
+        IProgress<(long Received, long Total)> progress, CancellationToken cancel)
+    {
+        var url = asset.DownloadUrl;
+        // Only proxy this repository's public release assets that carry a valid SHA-256 digest from GitHub.
+        if (url.StartsWith(ReleaseDownloadPrefix, StringComparison.OrdinalIgnoreCase)
+            && HasValidSha256Digest(asset.Digest)
+            && await IsMainlandChinaAsync(client, cancel))
+        {
+            foreach (var prefix in ChinaMirrorPrefixes)
             {
-                await file.WriteAsync(buffer.AsMemory(0, read), cancel);
-                sha256.AppendData(buffer, 0, read);
-                received += read;
-                progress.Report((received, total));
+                cancel.ThrowIfCancellationRequested();
+                try
+                {
+                    await DownloadFromAsync(client, prefix + url, asset, destination, progress, mirror: true, cancel);
+                    return;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    progress.Report((0, asset.Size));
+                }
             }
         }
 
-        const string prefix = "sha256:";
-        if (asset.Digest?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true
-            && !Convert.ToHexStringLower(sha256.GetHashAndReset()).Equals(asset.Digest[prefix.Length..], StringComparison.OrdinalIgnoreCase))
+        await DownloadFromAsync(client, url, asset, destination, progress, mirror: false, cancel);
+    }
+
+    private static async Task DownloadFromAsync(HttpClient client, string url, ReleaseAsset asset, string destination,
+        IProgress<(long Received, long Total)> progress, bool mirror, CancellationToken cancel)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        deadline.CancelAfter(TimeSpan.FromMinutes(mirror ? 2 : 10));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+        timeout.CancelAfter(mirror ? TimeSpan.FromSeconds(6) : TimeSpan.FromMinutes(10));
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        response.EnsureSuccessStatusCode();
+        var length = response.Content.Headers.ContentLength;
+        if (asset.Size > 0 && length.HasValue && length != asset.Size)
+            throw new InvalidDataException($"下载的安装包长度不匹配：{asset.Name}。");
+
+        var total = asset.Size > 0 ? asset.Size : length ?? -1;
+        var partial = destination + "." + Guid.NewGuid().ToString("N") + ".part";
+        try
         {
-            File.Delete(destination);
-            throw new InvalidDataException("下载的安装包校验失败。");
+            using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            await using var source = await response.Content.ReadAsStreamAsync(timeout.Token);
+            long received = 0;
+            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var buffer = new byte[81920];
+                while (true)
+                {
+                    // ResponseHeadersRead needs a separate timeout for stalled bodies.
+                    timeout.CancelAfter(TimeSpan.FromSeconds(mirror ? 10 : 60));
+                    var read = await source.ReadAsync(buffer, timeout.Token);
+                    if (read == 0) break;
+                    received += read;
+                    if (total > 0 && received > total)
+                        throw new InvalidDataException($"下载的安装包长度不匹配：{asset.Name}。");
+                    await file.WriteAsync(buffer.AsMemory(0, read), cancel);
+                    sha256.AppendData(buffer, 0, read);
+                    progress.Report((received, total));
+                }
+            }
+
+            if (total > 0 && received != total)
+                throw new InvalidDataException($"下载的安装包不完整：{asset.Name}。");
+            const string prefix = "sha256:";
+            if (asset.Digest?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true
+                && !Convert.ToHexStringLower(sha256.GetHashAndReset()).Equals(asset.Digest[prefix.Length..], StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("下载的安装包校验失败。");
+
+            cancel.ThrowIfCancellationRequested();
+            File.Move(partial, destination, overwrite: true);
+        }
+        catch (OperationCanceledException ex) when (!cancel.IsCancellationRequested)
+        {
+            throw new HttpRequestException($"下载超时：{asset.Name}。", ex);
+        }
+        finally
+        {
+            File.Delete(partial);
         }
     }
 

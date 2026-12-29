@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.17
+
+### 中文
+- 应用更新下载优化：仅对带官方 SHA-256 摘要的本仓库 GitHub Release 安装包，在下载前通过 `https://ipinfo.io/country`（2 秒超时，不保存 IP）检测出口地区；仅中国大陆（`CN`）依次尝试 `https://githubproxy.cc/`、`https://ghfast.top/` 与官方源，其他地区、检测失败或无有效摘要时直连官方。遇到超时、网络错误、长度或 SHA-256 不匹配自动回退，取消操作立即停止，校验通过后再替换安装并清理临时文件。
+
+### English
+- Update download optimization: for this repository's public GitHub Release packages with a valid official SHA-256 digest, probe egress country via `https://ipinfo.io/country` (2s timeout, no IP stored). Only mainland China (`CN`) tries `https://githubproxy.cc/`, `https://ghfast.top/`, and then the official URL; all other regions, failed probes, or missing digests go straight to GitHub. Automatically falls back on timeout, network error, length mismatch, or SHA-256 mismatch, stops immediately on cancellation, cleans up temporary files, and only hands verified downloads to the updater.
+
 ## 0.1.16
 
 ### 中文
