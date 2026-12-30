@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.19
+
+### 中文
+
+- 统一设置和检查更新界面中镜像地址输入框的样式，去除底部强调色横线，使用与应用主题一致的圆角边框及完整的聚焦反馈。
+
+### English
+
+- Match the mirror address input in Settings and the update interface to the application theme, with rounded borders and a full focus outline instead of the Fluent bottom accent line.
+
 ## 0.1.18
 
 ### 中文
