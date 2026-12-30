@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.18
+
+### 中文
+
+- 设置和检查更新界面新增下载源及自定义 HTTPS 镜像配置，留空恢复自动选择。
+- 国内自动镜像顺序调整为 githubproxy.cc、gh-proxy.com、ghfast.top，再回退 GitHub。自定义镜像优先使用，失败直接回退 GitHub，继续执行官方 SHA-256 校验。
+
+### English
+
+- Add a persistent custom HTTPS mirror option in Settings and the update interface. Save a blank address to restore automatic selection.
+- Try githubproxy.cc, gh-proxy.com, ghfast.top and GitHub in that order on mainland China. A custom mirror takes priority worldwide and falls back directly to GitHub. Official SHA-256 verification remains required for mirrored downloads.
+
 ## 0.1.17
 
 ### 中文

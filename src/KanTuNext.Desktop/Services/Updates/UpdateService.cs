@@ -14,7 +14,7 @@ internal sealed class UpdateService : IDisposable
     private const string ReleasesApi = "https://api.github.com/repos/pengpercy/KanTuNext/releases";
     private const string ReleaseDownloadPrefix = "https://github.com/pengpercy/KanTuNext/releases/download/";
     private const string CountryLookupUrl = "https://ipinfo.io/country";
-    private static readonly string[] ChinaMirrorPrefixes = ["https://githubproxy.cc/", "https://ghfast.top/"];
+    private static readonly string[] ChinaMirrorPrefixes = ["https://githubproxy.cc/", "https://gh-proxy.com/", "https://ghfast.top/"];
 
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
@@ -47,7 +47,7 @@ internal sealed class UpdateService : IDisposable
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         client.DefaultRequestHeaders.Add("User-Agent", "KanTuNext");
-        await DownloadAsync(client, asset, destination, progress, cancel);
+        await DownloadAsync(client, asset, destination, progress, cancel, UpdateMirror.Current);
     }
 
     private static bool HasValidSha256Digest(string? digest)
@@ -79,15 +79,16 @@ internal sealed class UpdateService : IDisposable
     }
 
     internal static async Task DownloadAsync(HttpClient client, ReleaseAsset asset, string destination,
-        IProgress<(long Received, long Total)> progress, CancellationToken cancel)
+        IProgress<(long Received, long Total)> progress, CancellationToken cancel, string? customMirror = null)
     {
         var url = asset.DownloadUrl;
+        var mirror = UpdateMirror.Normalize(customMirror);
         // Only proxy this repository's public release assets that carry a valid SHA-256 digest from GitHub.
         if (url.StartsWith(ReleaseDownloadPrefix, StringComparison.OrdinalIgnoreCase)
             && HasValidSha256Digest(asset.Digest)
-            && await IsMainlandChinaAsync(client, cancel))
+            && (mirror != null || await IsMainlandChinaAsync(client, cancel)))
         {
-            foreach (var prefix in ChinaMirrorPrefixes)
+            foreach (var prefix in mirror == null ? ChinaMirrorPrefixes : new[] { mirror })
             {
                 cancel.ThrowIfCancellationRequested();
                 try

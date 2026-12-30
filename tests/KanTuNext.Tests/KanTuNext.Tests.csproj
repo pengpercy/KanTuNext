@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\src\KanTuNext.Desktop\Services\Updates\UpdateService.cs" Link="UpdateService.cs" />
+    <Compile Include="..\..\src\KanTuNext.Desktop\Services\Updates\UpdateMirror.cs" Link="UpdateMirror.cs" />
     <ProjectReference Include="..\..\src\KanTuNext.Core\KanTuNext.Core.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:source="using:KanTuNext.Desktop.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:KanTuNext.Desktop.ViewModels"
         x:Class="KanTuNext.Desktop.Views.UpdateWindow" x:DataType="vm:UpdateViewModel"
@@ -28,6 +29,7 @@
                                  Foreground="{DynamicResource TextBrush}" />
           </ScrollViewer>
         </Border>
+        <source:DownloadSourceRow />
         <CheckBox Content="以后自动下载更新，只需重新启动" IsChecked="{Binding InstallAutomatically}" IsVisible="{Binding CanInstall}" />
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
           <Button Content="跳过这个版本" Click="OnSkip" />
@@ -47,6 +49,7 @@
         <TextBlock Text="{Binding StageText}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextBrush}" />
         <ProgressBar Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="1" Value="{Binding Progress}"
                      IsIndeterminate="{Binding IsIndeterminate}" IsVisible="{Binding !ShowDismiss}" />
+        <source:DownloadSourceRow IsVisible="{Binding ShowDismiss}" />
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="32">
           <TextBlock Text="{Binding DetailText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                      Foreground="{DynamicResource SubTextBrush}" />

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:source="using:KanTuNext.Desktop.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:KanTuNext.Desktop.ViewModels"
         xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
@@ -94,6 +95,8 @@
               </StackPanel>
               <Button Grid.Column="2" Content="检查更新" Click="OnCheckUpdates" VerticalAlignment="Center" Padding="14,4" />
             </Grid>
+            <Border Classes="settingsDivider" />
+            <source:DownloadSourceRow Margin="52,6,14,6" />
             <Border Classes="settingsDivider" />
             <Grid Classes="settingsRow" ColumnDefinitions="Auto,*,Auto">
               <Panel Width="26" />
