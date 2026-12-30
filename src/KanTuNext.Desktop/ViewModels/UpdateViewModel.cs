@@ -38,8 +38,8 @@ public sealed partial class UpdateViewModel : ObservableObject
     public event Action? CloseRequested;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPrompt), nameof(IsProgress), nameof(StageText), nameof(IsIndeterminate),
-        nameof(ShowCancel), nameof(ShowRestart), nameof(ShowDismiss))]
+    [NotifyPropertyChangedFor(nameof(IsPrompt), nameof(IsProgress), nameof(StageText), nameof(IsIndeterminate), nameof(IsExtracting),
+        nameof(ShowCancel), nameof(CanCancel), nameof(WindowTitle), nameof(ShowRestart), nameof(ShowDismiss))]
     public partial UpdateStage Stage { get; private set; } = UpdateStage.Checking;
 
     [ObservableProperty]
@@ -69,8 +69,11 @@ public sealed partial class UpdateViewModel : ObservableObject
 
     public bool IsPrompt => Stage == UpdateStage.Available;
     public bool IsProgress => !IsPrompt;
+    public bool IsExtracting => Stage == UpdateStage.Extracting;
     public bool IsIndeterminate => Stage == UpdateStage.Checking;
-    public bool ShowCancel => Stage is UpdateStage.Checking or UpdateStage.Downloading;
+    public bool ShowCancel => Stage is UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Extracting;
+    public bool CanCancel => Stage != UpdateStage.Extracting;
+    public string WindowTitle => IsPrompt ? "软件更新" : "正在更新 看图";
     public bool ShowRestart => Stage == UpdateStage.ReadyToInstall;
     public bool ShowDismiss => Stage is UpdateStage.UpToDate or UpdateStage.Failed;
 
@@ -79,7 +82,7 @@ public sealed partial class UpdateViewModel : ObservableObject
         UpdateStage.Checking => "正在检查更新…",
         UpdateStage.Downloading => "正在下载更新…",
         UpdateStage.Extracting => "正在解压更新…",
-        UpdateStage.ReadyToInstall => "更新已准备好",
+        UpdateStage.ReadyToInstall => "可以开始安装了",
         UpdateStage.UpToDate => "已是最新版本",
         UpdateStage.Failed => "更新失败",
         _ => "",
@@ -126,8 +129,8 @@ public sealed partial class UpdateViewModel : ObservableObject
     internal void ShowAvailable(ReleaseInfo release)
     {
         _release = release;
-        TitleText = $"看图 {release.VersionText} 可以更新了，你现在用的是 {UpdateService.CurrentVersion.ToString(3)}。";
-        NotesText = PlainNotes(release.Body);
+        TitleText = $"看图 {release.VersionText} 可供下载，您现在的版本是 {UpdateService.CurrentVersion.ToString(3)}。要现在下载吗？";
+        NotesText = string.IsNullOrWhiteSpace(release.Body) ? "（没有更新说明）" : release.Body.Trim();
         Stage = UpdateStage.Available;
     }
 
@@ -149,16 +152,18 @@ public sealed partial class UpdateViewModel : ObservableObject
             using (var service = new UpdateService())
                 await service.DownloadAsync(asset, file, new Progress<(long Received, long Total)>(p =>
                 {
-                    Progress = p.Total > 0 ? (double)p.Received / p.Total : 0;
+                    if (Stage != UpdateStage.Downloading || cts.IsCancellationRequested) return;
+                Progress = p.Total > 0 ? (double)p.Received / p.Total : 0;
                     DetailText = p.Total > 0 ? $"{TimelineText.FileSize(p.Received)} / {TimelineText.FileSize(p.Total)}" : TimelineText.FileSize(p.Received);
                 }), cts.Token);
 
+            cts.Token.ThrowIfCancellationRequested();
             Stage = UpdateStage.Extracting;
             Progress = 0;
             DetailText = "";
-            _staged = await UpdateApplier.PrepareAsync(file, new Progress<double>(p => Progress = p), cts.Token);
+            _staged = await UpdateApplier.PrepareAsync(file, new Progress<double>(p => { if (Stage == UpdateStage.Extracting && !cts.IsCancellationRequested) Progress = p; }), cts.Token);
             Progress = 1;
-            DetailText = "重新启动看图即可完成更新。";
+            DetailText = "";
             Stage = UpdateStage.ReadyToInstall;
             return true;
         }

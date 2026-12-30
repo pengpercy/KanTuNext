@@ -8,6 +8,7 @@ public partial class UpdateWindow : Window
 {
     private static UpdateWindow? _current;
     private static bool _preparingInBackground;
+    private static UpdateViewModel? _backgroundModel;
 
     public UpdateWindow()
     {
@@ -18,6 +19,7 @@ public partial class UpdateWindow : Window
     {
         DataContext = model;
         model.CloseRequested += Close;
+        Closing += (_, e) => e.Cancel = !model.CanCancel;
         // Closing the window (Esc, close button) abandons whatever is in flight
         Closed += (_, _) =>
         {
@@ -32,6 +34,11 @@ public partial class UpdateWindow : Window
     public static void CheckInteractively(MainViewModel main, Window owner)
     {
         if (BringForward()) return;
+        if (_backgroundModel is { } background)
+        {
+            Show(background, owner);
+            return;
+        }
         var model = main.CreateUpdate();
         Show(model, owner);
         _ = model.CheckAsync();
@@ -48,9 +55,11 @@ public partial class UpdateWindow : Window
         var release = await model.FindNewerQuietlyAsync();
         if (release is null || string.Equals(release.TagName, main.SkippedVersion, StringComparison.OrdinalIgnoreCase)) return;
 
+        if (_current is not null) return;
         if (model is { InstallAutomatically: true, CanInstall: true })
         {
             _preparingInBackground = true;
+            _backgroundModel = model;
             try
             {
                 if (!await model.DownloadAndPrepareAsync(release)) return;
@@ -58,6 +67,7 @@ public partial class UpdateWindow : Window
             finally
             {
                 _preparingInBackground = false;
+                _backgroundModel = null;
             }
         }
         else model.ShowAvailable(release);
