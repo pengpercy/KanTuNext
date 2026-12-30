@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.20
+
+### 中文
+
+- 修复检查更新窗口在检查、已是最新版本、下载、解压和安装确认之间切换时的拉伸变形，保持固定尺寸；镜像编辑和新版本提示按需调整窗口。
+
+### English
+
+- Keep the update dialog size stable between checking, up-to-date, downloading, extracting and ready-to-install states. Resize only for release details and mirror editing.
+
 ## 0.1.19
 
 ### 中文

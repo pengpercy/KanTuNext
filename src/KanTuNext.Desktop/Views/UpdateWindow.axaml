@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:KanTuNext.Desktop.ViewModels"
         x:Class="KanTuNext.Desktop.Views.UpdateWindow" x:DataType="vm:UpdateViewModel"
         Title="{Binding WindowTitle}" Icon="/Assets/kantunext.png"
-        SizeToContent="WidthAndHeight" CanResize="False" CanMaximize="False" CanMinimize="False"
+        Width="448" Height="176" CanResize="False" CanMaximize="False" CanMinimize="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource PageBrush}" FontSize="13">
   <Window.Styles>
         <Style Selector="ProgressBar.updateProgress">
@@ -25,20 +25,20 @@
   </Window.Styles>
   <Panel Margin="24,20,24,22">
     <!-- A new version: notes and choices -->
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Width="576" IsVisible="{Binding IsPrompt}">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding IsPrompt}">
       <Image Source="/Assets/kantunext.png" Width="56" Height="56" VerticalAlignment="Top" />
-      <StackPanel Grid.Column="1" Spacing="10">
-        <TextBlock Text="新版本的看图已经发布" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextBrush}" />
-        <TextBlock Text="{Binding TitleText}" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}" />
-        <TextBlock Text="更新信息：" FontWeight="SemiBold" />
-        <Border Height="216" CornerRadius="6" Padding="12,10" Background="{DynamicResource SearchBrush}">
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="10">
+        <TextBlock Grid.Row="0" Text="新版本的看图已经发布" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextBrush}" />
+        <TextBlock Grid.Row="1" Text="{Binding TitleText}" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}" />
+        <TextBlock Grid.Row="2" Text="更新信息：" FontWeight="SemiBold" />
+        <Border Grid.Row="3" CornerRadius="6" Padding="12,10" Background="{DynamicResource SearchBrush}">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <source:ReleaseNotesView Notes="{Binding NotesText}" Foreground="{DynamicResource TextBrush}" />
           </ScrollViewer>
         </Border>
-        <source:DownloadSourceRow />
-        <CheckBox Content="以后自动下载更新，只需重新启动" IsChecked="{Binding InstallAutomatically}" IsVisible="{Binding CanInstall}" />
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+        <source:DownloadSourceRow Grid.Row="4" x:Name="PromptDownloadSource" />
+        <CheckBox Grid.Row="5" Content="以后自动下载更新，只需重新启动" IsChecked="{Binding InstallAutomatically}" IsVisible="{Binding CanInstall}" />
+        <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
           <Button Classes="updateAction" Content="跳过这个版本" Click="OnSkip" />
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
             <Button Classes="updateAction" Content="稍后提醒我" Click="OnLater" />
@@ -46,27 +46,28 @@
             <Button Classes="updateAction accent" Content="前往下载页" Click="OnReleasePage" IsVisible="{Binding !CanInstall}" />
           </StackPanel>
         </Grid>
-      </StackPanel>
+      </Grid>
     </Grid>
 
     <!-- Checking / downloading / unpacking / ready / up to date / failed -->
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Width="400" IsVisible="{Binding IsProgress}">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding IsProgress}">
       <Image Source="/Assets/kantunext.png" Width="56" Height="56" VerticalAlignment="Center" />
-      <StackPanel Grid.Column="1" Spacing="12">
-        <TextBlock Text="{Binding StageText}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextBrush}" />
-        <ProgressBar Classes="updateProgress" Classes.extracting="{Binding IsExtracting}" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="1" Value="{Binding Progress}"
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Grid.Row="0" Text="{Binding StageText}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextBrush}" />
+        <ProgressBar Grid.Row="1" Classes="updateProgress" Classes.extracting="{Binding IsExtracting}" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="1" Value="{Binding Progress}"
+                     Margin="0,12,0,0"
                      IsIndeterminate="{Binding IsIndeterminate}" IsVisible="{Binding !ShowDismiss}" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="32">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="32" Margin="0,12,0,0" VerticalAlignment="Center">
           <TextBlock Text="{Binding DetailText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                      Foreground="{DynamicResource SubTextBrush}" />
-          <Panel Grid.Column="1" VerticalAlignment="Bottom">
+          <Panel Grid.Column="1" VerticalAlignment="Center">
             <Button Classes="updateAction" Content="取消" Click="OnCancel" IsVisible="{Binding ShowCancel}" IsEnabled="{Binding CanCancel}" />
             <Button Classes="updateAction accent" Content="安装并重启应用" Click="OnRestart" IsVisible="{Binding ShowRestart}" IsDefault="{Binding ShowRestart}" />
             <Button Classes="updateAction accent" Content="好" Click="OnLater" IsVisible="{Binding ShowDismiss}" IsDefault="{Binding ShowDismiss}" />
           </Panel>
         </Grid>
-        <source:DownloadSourceRow IsVisible="{Binding ShowDismiss}" />
-      </StackPanel>
+        <source:DownloadSourceRow Grid.Row="3" x:Name="ProgressDownloadSource" Margin="0,10,0,0" IsVisible="{Binding ShowDismiss}" />
+      </Grid>
     </Grid>
   </Panel>
 </Window>

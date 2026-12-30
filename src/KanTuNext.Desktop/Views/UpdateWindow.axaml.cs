@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using KanTuNext.Desktop.ViewModels;
@@ -6,26 +8,89 @@ namespace KanTuNext.Desktop.Views;
 
 public partial class UpdateWindow : Window
 {
+    private const double ProgressWidth = 448;
+    private const double ProgressHeight = 176;
+    private const double ProgressEditorHeight = 300;
+    private const double PromptWidth = 624;
+    private const double PromptHeight = 456;
+    private const double PromptEditorHeight = 576;
+
     private static UpdateWindow? _current;
     private static bool _preparingInBackground;
     private static UpdateViewModel? _backgroundModel;
+    private bool _lastRounded;
 
     public UpdateWindow()
     {
         InitializeComponent();
+        PromptDownloadSource.EditingChanged += OnMirrorEditingChanged;
+        ProgressDownloadSource.EditingChanged += OnMirrorEditingChanged;
+        PropertyChanged += OnWindowPropertyChanged;
     }
 
     private UpdateWindow(UpdateViewModel model) : this()
     {
         DataContext = model;
+        ApplyWindowSize(recenter: false);
+        model.PropertyChanged += OnViewModelPropertyChanged;
         model.CloseRequested += Close;
         Closing += (_, e) => e.Cancel = !model.CanCancel;
         // Closing the window (Esc, close button) abandons whatever is in flight
         Closed += (_, _) =>
         {
+            PropertyChanged -= OnWindowPropertyChanged;
+            PromptDownloadSource.EditingChanged -= OnMirrorEditingChanged;
+            ProgressDownloadSource.EditingChanged -= OnMirrorEditingChanged;
+            model.PropertyChanged -= OnViewModelPropertyChanged;
             model.Cancel();
             if (ReferenceEquals(_current, this)) _current = null;
         };
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(UpdateViewModel.IsPrompt))
+            ApplyWindowSize(recenter: true);
+    }
+
+    private void OnMirrorEditingChanged(object? sender, bool isEditing)
+    {
+        ApplyWindowSize(recenter: false);
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != ActualTransparencyLevelProperty && e.Property != WindowStateProperty)
+            return;
+
+        bool rounded = Classes.Contains("linuxRounded");
+        if (rounded != _lastRounded)
+            ApplyWindowSize(recenter: true);
+    }
+
+    private void ApplyWindowSize(bool recenter)
+    {
+        bool isPrompt = Model?.IsPrompt == true;
+        bool isEditing = isPrompt ? PromptDownloadSource.IsEditing : ProgressDownloadSource.IsEditing;
+        bool rounded = Classes.Contains("linuxRounded");
+        _lastRounded = rounded;
+
+        double inset = rounded ? 24 : 0;
+        double targetWidth = (isPrompt ? PromptWidth : ProgressWidth) + inset;
+        double targetHeight = (isPrompt
+            ? (isEditing ? PromptEditorHeight : PromptHeight)
+            : (isEditing ? ProgressEditorHeight : ProgressHeight)) + inset;
+
+        if (recenter && IsVisible && Width > 0 && Height > 0)
+        {
+            var scale = RenderScaling > 0 ? RenderScaling : 1.0;
+            var dx = (int)Math.Round((targetWidth - Width) * scale / 2.0);
+            var dy = (int)Math.Round((targetHeight - Height) * scale / 2.0);
+            Position = new PixelPoint(Position.X - dx, Position.Y - dy);
+        }
+
+        if (Math.Abs(Width - targetWidth) > 0.5) Width = targetWidth;
+        if (Math.Abs(Height - targetHeight) > 0.5) Height = targetHeight;
     }
 
     private UpdateViewModel? Model => DataContext as UpdateViewModel;
